@@ -17,7 +17,9 @@ jobs:
       - name: Descompactar o projeto
         run: unzip -q TailToANewWorld-android.zip
       - name: Compilar
-        run: cd TailToANewWorld && gradle assembleDebug --no-daemon
+        run: run: |
+  ls -la
+  find . -maxdepth 3 -name gradlew -o -name build.gradle
       - uses: actions/upload-artifact@v4
         with:
           name: TailToANewWorld-apk
