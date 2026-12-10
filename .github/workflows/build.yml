@@ -1,25 +1,75 @@
 
+
 name: Gerar APK
+
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Baixar arquivos do jogo
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
         with:
-          gradle-version: 8.7
-      - name: Descompactar o projeto
-        run: unzip -q TailToANewWorld-android.zip
-      - name: Compilar
-        run: cd TailToANewWorld && gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
+          node-version: 20
+
+      - name: Preparar arquivos do jogo
+        run: |
+          mkdir -p www
+          rsync -av ./ www/ \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='www' \
+            --exclude='android' \
+            --exclude='node_modules' \
+            --exclude='TailToANewWorld-android.zip'
+
+      - name: Instalar Capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/android@6
+          npm install -D @capacitor/cli@6
+
+      - name: Configurar aplicativo
+        run: |
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.tailgame.world",
+            "appName": "Tail Game World",
+            "webDir": "www"
+          }
+          EOF
+
+      - name: Criar projeto Android
+        run: npx cap add android
+
+      - name: Sincronizar jogo
+        run: npx cap sync android
+
+      - name: Gerar APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
         with:
-          name: TailToANewWorld-apk
-          path: TailToANewWorld/app/build/outputs/apk/debug/app-debug.apk
+          name: Tail-Game-World-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
