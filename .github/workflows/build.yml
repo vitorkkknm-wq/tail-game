@@ -7,8 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Ver arquivos do repositorio
-        run: ls -la
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -18,11 +16,15 @@ jobs:
           gradle-version: 8.7
       - name: Descompactar o projeto
         run: |
-          unzip -o TailToANewWorld-android.zip
-          ls -la TailToANewWorld
+          mkdir -p /tmp/zips
+          for z in *.zip; do unzip -oq "$z" -d "/tmp/zips/$(basename "$z" .zip)"; done
+          S=$(find /tmp/zips -name settings.gradle | head -1)
+          test -n "$S" || { echo "ERRO: nenhum zip tem o projeto Android"; exit 1; }
+          cp -r "$(dirname "$S")" /tmp/proj
+          ls -la /tmp/proj
       - name: Compilar
-        run: cd TailToANewWorld && gradle assembleDebug --no-daemon --stacktrace
+        run: cd /tmp/proj && gradle assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: TailToANewWorld-apk
-          path: TailToANewWorld/app/build/outputs/apk/debug/app-debug.apk
+          path: /tmp/proj/app/build/outputs/apk/debug/app-debug.apk
